@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Offline Quiz Maker</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#17203a;--mute:#5d6780;--line:#dde2ee;--accent:#3949ab;--soft:#e8eafc;--ok:#146c43;--okbg:#e3f5ea;--bad:#b02a37;--badbg:#fdeaec;--warn:#8a5a00;--warnbg:#fff3d6}
+@media(prefers-color-scheme:dark){:root{--bg:#10131c;--card:#1a1f2d;--ink:#e8ebf5;--mute:#a2abc3;--line:#2d3448;--accent:#8c9eff;--soft:#252c48;--ok:#6fd6a0;--okbg:#143526;--bad:#ff939c;--badbg:#42202a;--warn:#ffd27a;--warnbg:#3d3016}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.6 system-ui,"Segoe UI",Roboto,sans-serif}
+header,main{max-width:860px;margin:0 auto;padding:12px 16px}
+h1{margin:6px 0 2px;font-size:1.7rem}h2{font-size:1.35rem;margin:0 0 8px}h3{font-size:1rem;margin:14px 0 6px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+button{font:inherit;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:10px 18px;cursor:pointer}
+button.primary,nav button.on{background:var(--accent);border-color:var(--accent);color:var(--bg);font-weight:600}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,textarea,select{font:inherit;width:100%;padding:10px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:220px;resize:vertical}
+label{display:block;font-weight:600;margin:10px 0 4px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;overflow-wrap:anywhere}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}
+.mute{color:var(--mute);font-size:.9rem}
+.tag{display:inline-block;background:var(--soft);border-radius:99px;padding:2px 10px;font-size:.82rem;font-weight:600;margin:0 4px 4px 0}
+.High{background:var(--badbg);color:var(--bad)}.Medium{background:var(--warnbg);color:var(--warn)}
+.q{font-size:1.12rem;margin:10px 0}
+.opt{display:block;width:100%;text-align:left;margin:6px 0}
+.opt.sel{border:2px solid var(--accent);background:var(--soft)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:8px 0}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px;text-align:center}.stat b{display:block;font-size:1.5rem}
+.ok{border-left:5px solid var(--ok)}.bad{border-left:5px solid var(--bad)}.skip{border-left:5px solid var(--warn)}
+.ans{background:var(--okbg);color:var(--ok);padding:6px 10px;border-radius:8px;margin:6px 0}
+.wrong{background:var(--badbg);color:var(--bad);padding:6px 10px;border-radius:8px;margin:6px 0}
+.dots{display:flex;flex-wrap:wrap;gap:4px;margin-top:12px}.dots button{padding:2px 0;width:36px}
+.dots .done{background:var(--soft)}.dots .cur{border:2px solid var(--accent)}
+.bar{height:8px;background:var(--soft);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.topic{padding:0;overflow:hidden}
+.topic>button{display:flex;justify-content:space-between;align-items:center;gap:10px;width:100%;border:0;border-radius:0;text-align:left;padding:18px;border-left:8px solid var(--c)}
+.topic>button b{font-size:1.25rem}.topic .body{padding:4px 18px 18px;border-top:1px solid var(--line)}
+.hub{width:fit-content;max-width:100%;margin:14px auto 0;background:var(--c);color:#fff;font-weight:700;font-size:1.15rem;border-radius:99px;padding:10px 24px;text-align:center}
+.stem{width:3px;height:20px;background:var(--c);margin:0 auto}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;border-top:3px solid var(--c);padding-top:14px}
+.node{border:2px solid var(--c);border-radius:14px;padding:12px;text-align:center}
+.num{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--c);color:#fff;font-weight:700}
+.node b{display:block;margin:6px 0 2px}.node span:last-child{font-size:.92rem;color:var(--mute)}
+.points li{margin-bottom:8px}mark{background:var(--soft);color:inherit;font-weight:700;border-radius:4px;padding:0 3px}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+figure{margin:0}figure img{width:100%;height:200px;object-fit:contain;background:var(--soft);border-radius:10px;cursor:zoom-in}
+#zoom{position:fixed;inset:0;background:#000d;display:none;place-items:center;z-index:10;padding:16px;cursor:zoom-out}#zoom img{max-width:100%;max-height:100%}
+.file{display:inline-block;margin:12px 0 0;border:2px dashed var(--accent);border-radius:10px;padding:10px 18px;cursor:pointer}.file input{position:absolute;opacity:0;width:1px;height:1px}.file:focus-within{outline:3px solid var(--accent)}
+#msg{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;display:none;max-width:90%;z-index:9}
+</style>
+</head>
+<body>
+<header>
+<h1>Offline Quiz Maker</h1>
+<div class="mute">Paste notes → get questions → test yourself → revise weak topics. No internet or AI key needed.</div>
+<nav id="nav"></nav>
+</header>
+<main id="app"></main>
+<div id="msg" role="status"></div>
+<div id="zoom"><img alt="Enlarged picture"></div>
+<script>
+"use strict";
+const KEY="offlineQuizMaker.v1", DAY=864e5, GAPS=[0,1,3,7,14,30];
+const STOP=new Set("a an the and or but if of in on at to for from by with as is are was were be been being it its this that these those there their they them he she his her we you your our i not no can could will would shall should may might must do does did has have had which who whom what when where why how than then so such also more most other another some any all each both into over under between about after before during through because while very only just same own too up down out off again further once here many much few using used use called known means refers example include includes including like one two three first second new different main important key type types".split(" "));
+const BAD_START=/^(it|this|that|these|those|they|there|which|who|he|she|we|you|one|another|each|some|all|such|if|when|in|on|for|to|because|however|also|its|their|his|her)\b/i;
+
+/* ---------- storage ---------- */
+const empty=()=>({sets:[],q:{},attempts:[],live:null});
+let storageOK=true, S=load();
+function load(){
+  try{const raw=localStorage.getItem(KEY);return raw?Object.assign(empty(),JSON.parse(raw)):empty()}
+  catch(e){storageOK=false;return empty()}
+}
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));storageOK=true}
+  catch(e){storageOK=false;toast("Could not save. Use Backup to download your data now.")}
+}
+addEventListener("storage",e=>{if(e.key===KEY){S=load();render()}});
+
+/* ---------- helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+const hash=s=>{let h=5381;for(const c of s)h=((h<<5)+h+c.codePointAt(0))>>>0;return h.toString(36)};
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const today=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+const addDays=n=>{const d=new Date(today());d.setDate(d.getDate()+n);return d.getTime()};
+const fmt=t=>new Date(t).toLocaleDateString(undefined,{day:"numeric",month:"short",year:"numeric"});
+let toastTimer;
+function toast(t){const m=$("#msg");m.textContent=t;m.style.display="block";clearTimeout(toastTimer);toastTimer=setTimeout(()=>m.style.display="none",4000)}
+
+/* ---------- reading notes ---------- */
+function sections(text,fallback){
+  const lines=text.replace(/\r/g,"").split("\n"), out=[];
+  let cur={topic:fallback,parts:[]}, para="";
+  const flush=()=>{if(para){cur.parts.push(para);para=""}};
+  const start=t=>{flush();if(cur.parts.length)out.push(cur);cur={topic:t.replace(/[*_#:]+/g,"").trim()||fallback,parts:[]}};
+  lines.forEach((raw,i)=>{
+    const l=raw.trim();
+    if(!l){flush();return}
+    let m=l.match(/^#{1,6}\s*(.+)$/)||l.match(/^(?:topic|chapter|unit|lesson)\s*\d*\s*[:\-–]\s*(.+)$/i);
+    if(m){start(m[1]);return}
+    const bullet=/^([-*•▪]|\d+[.)])\s+/.test(l), words=l.split(/\s+/).length;
+    const next=(lines[i+1]||"").trim(), prevBlank=i===0||!lines[i-1].trim();
+    if(!bullet&&words<=8&&next&&(/:$/.test(l)||(prevBlank&&words<=6&&!/[.!?,;]$/.test(l)&&!/\b(is|are|means)\b/i.test(l)&&!/: /.test(l)))){start(l);return}
+    if(bullet){flush();cur.parts.push(l.replace(/^([-*•▪]|\d+[.)])\s+/,""));return}
+    para+=(para?" ":"")+l;
+    if(/[.!?]$/.test(l)||/^[^:]{2,50}: /.test(l))flush();
+  });
+  flush();if(cur.parts.length)out.push(cur);
+  return out;
+}
+function sentences(part){
+  return part.replace(/\b(e\.g|i\.e|etc|vs|Dr|Mr|Mrs|Fig)\./g,"$1\u0001")
+    .split(/(?<=[.!?])\s+(?=["'(]?[A-Z0-9*])/)
+    .map(s=>s.replace(/\u0001/g,".").trim()).filter(s=>s.split(/\s+/).length>=4&&s.length<=400&&!s.endsWith("?"));
+}
+function definition(s){
+  const t=s.replace(/[.!]+$/,""); let m,term,def;
+  if((m=t.match(/^(.{10,}?)\s+(?:is|are) (?:called|known as|termed)\s+(.{2,50})$/i))){def=m[1];term=m[2]}
+  else if((m=t.match(/^([^:]{2,50}):\s+(.{8,})$/))){term=m[1];def=m[2]}
+  else if((m=t.match(/^(.{2,60}?)\s+(?:refers to|means|is defined as|stands for)\s+(.{6,})$/i))){term=m[1];def=m[2]}
+  else if((m=t.match(/^(.{2,60}?)\s+(?:is|are)\s+((?:a|an|the|any|one of|used|responsible)\b.{6,})$/i))){term=m[1];def=m[2]}
+  else return null;
+  const art=(term.match(/^(a|an|the)\s+/i)||[""])[0].toLowerCase();
+  term=term.replace(/^(a|an|the)\s+/i,"").trim();
+  if(!term||term.split(/\s+/).length>5||BAD_START.test(term)||/[,;]/.test(term))return null;
+  return {term,def:def.trim(),name:art+(/^[A-Z][a-z]/.test(term)?term.charAt(0).toLowerCase()+term.slice(1):term)};
+}
+function keywords(all){
+  const freq={};
+  (all.toLowerCase().match(/[a-z][a-z\-]{3,}/g)||[]).forEach(w=>{if(!STOP.has(w))freq[w]=(freq[w]||0)+1});
+  return freq;
+}
+function pickKey(s,freq,bold){
+  const b=bold.find(x=>s.includes(x)); if(b)return b;
+  let m=s.match(/\b(1[5-9]\d\d|20\d\d)\b/); if(m)return m[0];
+  m=s.match(/\b[A-Z]{2,6}\b/); if(m)return m[0];
+  m=s.match(/(?<![\w.])\d+(\.\d+)?(\s?%)?(?![\w]|\.\d)/); if(m)return m[0];
+  m=s.slice(1).match(/\b[A-Z][a-z]{2,}(\s[A-Z][a-z]+)*\b/); if(m&&!STOP.has(m[0].toLowerCase()))return m[0];
+  const w=(s.match(/[A-Za-z][A-Za-z\-]{3,}/g)||[]).filter(x=>freq[x.toLowerCase()]);
+  w.sort((a,c)=>freq[c.toLowerCase()]-freq[a.toLowerCase()]||c.length-a.length);
+  return w[0]||null;
+}
+const kind=k=>/^\d/.test(k)?"num":/^[A-Z]{2,6}$/.test(k)?"acr":"word";
+function numberWrongs(a){
+  const m=a.match(/^(\d+(?:\.\d+)?)(.*)$/), n=+m[1], dec=(m[1].split(".")[1]||"").length;
+  const year=!dec&&!m[2]&&n>=1500&&n<2100;
+  const c=year?[n-1,n+1,n-5,n+5,n+10,n-10]:[n+1,n-1,n*2,n+10,n+5,n/2];
+  return shuffle([...new Set(c.filter(x=>x>0&&x!==n&&(dec||Number.isInteger(x))).map(x=>x.toFixed(dec)+m[2]))]).slice(0,3);
+}
+function wrongs(answer,terms,others,source){
+  if(kind(answer)==="num")return numberWrongs(answer);
+  const a=answer.toLowerCase(), src=source.toLowerCase(), seen=new Set([a]);
+  const ok=[...shuffle(terms),...shuffle(others)].filter(p=>{const x=p.toLowerCase();if(seen.has(x)||x.includes(a)||a.includes(x)||src.includes(x))return false;seen.add(x);return true});
+  ok.sort((x,y)=>(kind(y)===kind(answer))-(kind(x)===kind(answer)));
+  return ok.slice(0,3).map(cap);
+}
+const blank=(s,a)=>s.replace(new RegExp("(?<![A-Za-z0-9])"+reEsc(a)+"(?![A-Za-z0-9])","gi"),"_____");
+function priority(s,isDef,freq){
+  let p=isDef?3:0;
+  if(/\b(important|key|main|primary|difference|advantage|disadvantage|types?|because|used|function|purpose|principle|law)\b/i.test(s))p+=2;
+  if(/\d/.test(s))p+=1;
+  if((s.toLowerCase().match(/[a-z\-]{4,}/g)||[]).some(w=>freq[w]>=3))p+=1;
+  return p>=4?"High":p>=2?"Medium":"Basic";
+}
+
+/* ---------- making questions ---------- */
+function generate(text,subject){
+  const bold=[...text.matchAll(/\*\*(.+?)\*\*/g)].map(m=>m[1]);
+  const clean=text.replace(/\*\*/g,""), freq=keywords(clean), items=[];
+  sections(clean,subject).forEach(sec=>sec.parts.forEach(p=>sentences(p).forEach(s=>{
+    const d=definition(s); items.push({s,topic:sec.topic,d,key:d?d.term:pickKey(s,freq,bold)});
+  })));
+  const defs=items.filter(i=>i.d);
+  const terms=[...defs.map(i=>i.d.term),...bold];
+  const others=[...items.map(i=>i.key).filter(Boolean),...Object.keys(freq).sort((a,b)=>freq[b]-freq[a]).slice(0,40)];
+  const qs={}, iq=[];
+  const add=(it,type,prompt,answer,options)=>{
+    const id=hash(subject+"|"+type+"|"+prompt+"|"+answer);
+    qs[id]={id,type,prompt,answer,options,subject,topic:it.topic,source:it.s,priority:priority(it.s,!!it.d,freq)};
+  };
+  items.forEach(it=>{
+    const pr=priority(it.s,!!it.d,freq);
+    const ask=(q)=>iq.push({q,a:it.s,topic:it.topic,priority:pr});
+    if(it.d){
+      const {term,def,name}=it.d, shown=blank(def,term);
+      ask("What is "+name+"? Explain in your own words.");
+      const otherDefs=shuffle(defs.filter(x=>x.d.term.toLowerCase()!==term.toLowerCase())).slice(0,3).map(x=>cap(blank(x.d.def,x.d.term)));
+      if(otherDefs.length>=2)add(it,"mcq","What is "+name+"?",cap(shown),[cap(shown),...otherDefs]);
+      const w=wrongs(term,terms,others,it.s);
+      if(w.length>=2)add(it,"mcq","Which term matches this description? “"+cap(shown)+"”",cap(term),[cap(term),...w]);
+      add(it,"fill",blank(it.s,term),term);
+      if(!blank(it.s,term).includes("_____"))delete qs[hash(subject+"|fill|"+blank(it.s,term)+"|"+term)];
+    }else if(it.key){
+      const b=blank(it.s,it.key); if(!b.includes("_____"))return;
+      const w=wrongs(it.key,terms,others,it.s);
+      if(w.length>=2){const a=kind(it.key)==="num"?it.key:cap(it.key);add(it,"mcq","Choose the correct word: "+b,a,[a,...w])}
+      add(it,"fill",b,it.key);
+      let m;
+      if((m=it.s.match(/^(.*?)\s+because\s+/i))&&m[1].split(" ").length>2)ask("Why? Explain: “"+m[1]+"”");
+      else if(/\b(types?|kinds?|examples?|stages?|steps|features|advantages)\b/i.test(it.s)||/\binclude[sd]?\b/i.test(it.s))ask("List the points about “"+it.key+"” from this topic.");
+      else if(pr!=="Basic")ask("What do you know about “"+it.key+"”?");
+    }
+  });
+  return {questions:Object.values(qs),interview:iq};
+}
+
+/* ---------- screens ---------- */
+let view=S.live?"quiz":"create", current=null, openSet=null, openTopic=null, draft={name:"",text:""};
+const TABS=[["create","Add notes"],["study","Study notes"],["quiz","Take quiz"],["important","Important questions"],["revise","Revision & weak topics"],["history","My results"],["backup","Backup"]];
+function go(v){view=v;current=null;render();scrollTo(0,0)}
+const activeSets=()=>S.sets.filter(s=>!s.archived);
+const activeQs=()=>{const ids=new Set(activeSets().flatMap(s=>s.ids));return [...ids].map(i=>S.q[i]).filter(Boolean)};
+const isDue=q=>q.stat&&q.stat.due<=Date.now();
+
+function render(){
+  $("#nav").innerHTML=TABS.map(([v,n])=>`<button data-go="${v}" class="${view===v?"on":""}">${n}</button>`).join("");
+  $("#app").innerHTML=(storageOK?"":`<div class="card bad">This browser is not saving data. Download a backup before closing, or open the file in Chrome, Edge or Firefox.</div>`)+SCREENS[view]();
+}
+const COLORS=["#3949ab","#00796b","#ad1457","#a84300","#6a1b9a","#1565c0"];
+function topicsOf(set){
+  const bold=[...set.text.matchAll(/\*\*(.+?)\*\*/g)].map(m=>m[1]);
+  const clean=set.text.replace(/\*\*/g,""), freq=keywords(clean), map=new Map();
+  sections(clean,set.name).forEach(sec=>{
+    const t=map.get(sec.topic)||{name:sec.topic,lines:[]};map.set(sec.topic,t);
+    sec.parts.forEach(p=>p.split(/(?<=[.!?])\s+(?=[A-Z])/).forEach(line=>{
+      const d=definition(line);t.lines.push({line,d,key:d?d.term:pickKey(line,freq,bold)});
+    }));
+  });
+  return [...map.values()];
+}
+function marked(line,key){
+  const i=key?line.toLowerCase().indexOf(key.toLowerCase()):-1;
+  return i<0?esc(line):esc(line.slice(0,i))+"<mark>"+esc(line.slice(i,i+key.length))+"</mark>"+esc(line.slice(i+key.length));
+}
+function topicBody(set,t){
+  const defs=t.lines.filter(x=>x.d);
+  const nodes=defs.length?defs.map(x=>[x.d.term,x.d.def]):t.lines.filter(x=>x.key).slice(0,8).map(x=>[x.key,x.line]);
+  const pics=(set.pics?.[t.name]||[]);
+  return `<div class="body">${nodes.length?`<h3>Picture map</h3><div class="hub">${esc(t.name)}</div><div class="stem"></div><div class="map">${nodes.map(([a,b],i)=>`<div class="node"><span class="num">${i+1}</span><b>${esc(cap(a))}</b><span>${esc(b.length>110?b.slice(0,107).replace(/\s+\S*$/,"")+"…":b)}</span></div>`).join("")}</div>`:""}
+  <h3>Notes</h3><ul class="points">${t.lines.map(x=>`<li>${marked(x.line,x.key)}</li>`).join("")}</ul>
+  <h3>My pictures</h3><div class="pics">${pics.map((p,i)=>p.hidden?"":`<figure><img src="${esc(p.src)}" alt="Picture ${i+1} for ${esc(t.name)}"><button data-act="hidepic" data-id="${i}">Hide</button></figure>`).join("")}</div>
+  ${pics.some(p=>p.hidden)?`<button data-act="showpics">Show hidden pictures</button> `:""}<label class="file">＋ Add picture (diagram, photo, screenshot)<input type="file" id="pic" accept="image/*" multiple></label>
+  <div class="row"><button class="primary" data-act="quiztopic">Take quiz on this topic</button></div></div>`;
+}
+function studyScreen(){
+  const sets=activeSets();
+  if(!sets.length)return `<div class="card">No notes yet. Open <b>Add notes</b> first.</div>`;
+  let n=0;
+  return `<p class="mute">Click a topic to open it. Click again to close.</p>`+sets.slice().reverse().map(set=>`<h2>📘 ${esc(set.name)}</h2>`+topicsOf(set).map(t=>{
+    const key=set.id+"|"+t.name, open=openTopic===key;
+    return `<div class="card topic" style="--c:${COLORS[n++%COLORS.length]}"><button data-act="topic" data-id="${esc(key)}" aria-expanded="${open}"><span><b>${esc(t.name)}</b><br><span class="mute">${t.lines.length} points</span></span><span>${open?"▲ Close":"▼ Open"}</span></button>${open?topicBody(set,t):""}</div>`;
+  }).join("")).join("");
+}
+const openedSet=()=>{const i=openTopic.indexOf("|");return [S.sets.find(s=>s.id===openTopic.slice(0,i)),openTopic.slice(i+1)]};
+function shrink(file){
+  return new Promise((ok,no)=>{
+    const u=URL.createObjectURL(file), img=new Image();
+    img.onload=()=>{const k=Math.min(1,1000/Math.max(img.width,img.height)), c=document.createElement("canvas");c.width=img.width*k;c.height=img.height*k;
+      const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL("image/jpeg",.8))};
+    img.onerror=()=>{URL.revokeObjectURL(u);no()};img.src=u;
+  });
+}
+async function addPics(files){
+  const [set,name]=openedSet();
+  for(const f of files){
+    try{
+      const src=await shrink(f), list=((set.pics??={})[name]??=[]);
+      list.push({src});save();
+      if(!storageOK){list.pop();storageOK=true;toast("Storage is full, so this picture was not added.");break}
+    }catch(e){toast("Could not read "+f.name)}
+  }
+  render();
+}
+
+const SCREENS={
+study:studyScreen,
+create:()=>`<div class="card"><h2>Paste your notes</h2>
+  <label for="name">Subject or topic name</label><input id="name" placeholder="Example: Biology, DBMS, History" value="${esc(draft.name)}">
+  <label for="notes">Notes</label><textarea id="notes" placeholder="# Topic heading&#10;A database is an organised collection of data.&#10;SQL stands for Structured Query Language.">${esc(draft.text)}</textarea>
+  <div class="mute">Best results: put each topic under a heading (# Heading) and write clear lines like “X is …”, “X means …” or “Term: meaning”. Wrap a word in **stars** to mark it important. English notes work best.</div>
+  <div class="row"><button class="primary" data-act="make">Create questions</button><button data-act="sample">Try sample notes</button></div></div>
+  ${S.sets.length?`<div class="card"><h2>Your saved notes</h2>${S.sets.slice().reverse().map(s=>`<div class="row" style="justify-content:space-between;border-bottom:1px solid var(--line);padding-bottom:8px"><div><b>${esc(s.name)}</b> <span class="mute">${s.ids.length} questions · ${fmt(s.created)}${s.archived?" · hidden":""}</span></div><div><button data-act="view" data-id="${s.id}">View notes</button> <button data-act="archive" data-id="${s.id}">${s.archived?"Show again":"Hide"}</button></div></div>${openSet===s.id?`<p style="white-space:pre-wrap">${esc(s.text)}</p>`:""}`).join("")}<p class="mute">Nothing is deleted. “Hide” only removes a set from new quizzes.</p></div>`:""}`,
+
+quiz:()=>{
+  if(S.live)return liveScreen();
+  if(current)return resultScreen(current);
+  const qs=activeQs(); if(!qs.length)return `<div class="card">No questions yet. Open <b>Add notes</b> first.</div>`;
+  const topics=[...new Set(qs.map(q=>q.subject+" › "+q.topic))];
+  return `<div class="card"><h2>Start a quiz</h2>
+  <label for="ft">Topic</label><select id="ft"><option value="">All topics</option>${topics.map(t=>`<option>${esc(t)}</option>`).join("")}</select>
+  <label for="fy">Question type</label><select id="fy"><option value="">Multiple choice and fill in the blank</option><option value="mcq">Multiple choice only</option><option value="fill">Fill in the blank only</option></select>
+  <label for="fp">Importance</label><select id="fp"><option value="">All questions</option><option value="High">High priority only</option></select>
+  <label for="fn">How many questions</label><select id="fn"><option>5</option><option selected>10</option><option>20</option><option>50</option><option value="9999">All</option></select>
+  <div class="row"><button class="primary" data-act="start">Start quiz</button></div></div>`;
+},
+
+important:()=>{
+  const list=activeSets().flatMap(s=>s.interview.map(x=>({...x,subject:s.name})));
+  if(!list.length)return `<div class="card">No important questions yet. Add notes first.</div>`;
+  const rank={High:0,Medium:1,Basic:2};
+  const groups={};list.sort((a,b)=>rank[a.priority]-rank[b.priority]).forEach(x=>(groups[x.subject+" › "+x.topic]??=[]).push(x));
+  return `<p class="mute">Practise these aloud for exams and interviews, then open the answer from your notes. Priority is estimated from word patterns, so also check your syllabus.</p>`+
+  Object.entries(groups).map(([t,l])=>`<div class="card"><h2>${esc(t)}</h2>${l.map(x=>`<details style="margin:8px 0"><summary><span class="tag ${x.priority}">${x.priority}</span> ${esc(x.q)}</summary><div class="ans">${esc(x.a)}</div></details>`).join("")}</div>`).join("");
+},
+
+revise:()=>{
+  const qs=activeQs(), due=qs.filter(isDue), upcoming=qs.filter(q=>q.stat&&!isDue(q));
+  const t={};
+  S.attempts.forEach(a=>a.items.forEach(i=>{const k=i.subject+" › "+i.topic;t[k]??={n:0,c:0};t[k].n++;if(i.status==="correct")t[k].c++}));
+  const rows=Object.entries(t).map(([k,v])=>({k,...v,p:Math.round(100*v.c/v.n)})).sort((a,b)=>a.p-b.p);
+  const byDay={};upcoming.forEach(q=>byDay[q.stat.due]=(byDay[q.stat.due]||0)+1);
+  return `<div class="card"><h2>Due for revision now: ${due.length}</h2>
+  <div class="mute">Wrong or unanswered questions come back today. Each correct revision pushes the next one to 1, 3, 7, 14, then 30 days.</div>
+  <div class="row"><button class="primary" data-act="due" ${due.length?"":"disabled"}>Revise now</button></div></div>
+  <div class="card"><h2>Topic strength</h2>${rows.length?rows.map(r=>`<h3>${esc(r.k)} <span class="tag ${r.p<70?"High":""}">${r.p<50?"Weak":r.p<70?"Needs work":"Good"}</span></h3><div class="bar"><i style="width:${r.p}%"></i></div><div class="mute">${r.c} correct out of ${r.n} (${r.p}%)</div>`).join(""):"Take a quiz to see your weak topics."}</div>
+  <div class="card"><h2>Revision schedule</h2>${Object.keys(byDay).length?`<table><tr><th>Date</th><th>Questions</th></tr>${Object.entries(byDay).sort((a,b)=>a[0]-b[0]).map(([d,n])=>`<tr><td>${fmt(+d)}</td><td>${n}</td></tr>`).join("")}</table>`:"No future revisions yet."}</div>`;
+},
+
+history:()=>{
+  if(current)return resultScreen(current);
+  if(!S.attempts.length)return `<div class="card">No results yet.</div>`;
+  const all=S.attempts.flatMap(a=>a.items);
+  return `<div class="card"><h2>All time</h2>${statBoxes(all)}</div><div class="card"><h2>Every quiz you took</h2>${S.attempts.map((a,i)=>{const c=count(a.items);return `<div class="row" style="justify-content:space-between"><span>${new Date(a.at).toLocaleString()} · <b>${c.correct}/${c.total}</b> correct · ${c.unanswered} unanswered</span><button data-act="open" data-id="${i}">See answers</button></div>`}).reverse().join("")}</div>`;
+},
+
+backup:()=>`<div class="card"><h2>Keep your data safe</h2><p>Your notes and results are saved inside this browser. They stay after closing it, but clearing browser data removes them, so download a backup now and then. Moving the file or using another browser or device also starts empty: restore your backup there.</p>
+  <div class="row"><button class="primary" data-act="export">Download backup</button></div>
+  <label for="imp">Restore a backup (adds to current data, replaces nothing)</label><input type="file" id="imp" accept=".json,application/json"></div>`
+};
+
+function liveScreen(){
+  const L=S.live, i=L.at, q=S.q[L.ids[i]], a=L.ans[q.id]??"", n=L.ids.length;
+  const done=L.ids.filter(id=>String(L.ans[id]??"").trim()).length;
+  return `<div class="card"><div class="mute">Question ${i+1} of ${n} · answered ${done} · unanswered ${n-done}</div><div class="bar"><i style="width:${100*done/n}%"></i></div>
+  <p><span class="tag">Topic: ${esc(q.subject)} › ${esc(q.topic)}</span><span class="tag ${q.priority}">${q.priority} priority</span><span class="tag">${q.type==="mcq"?"Multiple choice":"Fill in the blank"}</span></p>
+  <div class="q">${esc(q.prompt)}</div>
+  ${q.type==="mcq"?L.opts[q.id].map((o,k)=>`<button class="opt ${a===o?"sel":""}" aria-pressed="${a===o}" data-act="pick" data-id="${k}">${"ABCD"[k]}. ${esc(o)}</button>`).join(""):`<label for="fill">Your answer</label><input id="fill" autocomplete="off" value="${esc(a)}">`}
+  <div class="row"><button data-act="prev" ${i?"":"disabled"}>Previous</button><button data-act="next" ${i<n-1?"":"disabled"}>Next / Skip</button><button class="primary" data-act="finish">Submit quiz</button></div>
+  <div class="dots">${L.ids.map((id,k)=>`<button data-act="jump" data-id="${k}" class="${String(L.ans[id]??"").trim()?"done":""} ${k===i?"cur":""}">${k+1}</button>`).join("")}</div></div>`;
+}
+function count(items){
+  const c={total:items.length,correct:0,wrong:0,unanswered:0};items.forEach(i=>c[i.status]++);c.answered=c.correct+c.wrong;return c;
+}
+function statBoxes(items){
+  const c=count(items), p=c.total?Math.round(100*c.correct/c.total):0;
+  return `<div class="stats">${[["Total",c.total],["Answered",c.answered],["Unanswered",c.unanswered],["Correct",c.correct],["Wrong",c.wrong],["Score",p+"%"]].map(([n,v])=>`<div class="stat"><b>${v}</b>${n}</div>`).join("")}</div>`;
+}
+function resultScreen(a){
+  return `<div class="card"><h2>Quiz result</h2>${statBoxes(a.items)}<div class="row"><button class="primary" data-act="done">Back</button></div></div>`+
+  a.items.map((x,k)=>`<div class="card ${x.status==="correct"?"ok":x.status==="wrong"?"bad":"skip"}"><span class="tag">${esc(x.subject)} › ${esc(x.topic)}</span><span class="tag">${x.status==="correct"?"✓ Correct":x.status==="wrong"?"✗ Wrong":"— Unanswered"}</span>
+  <div class="q">${k+1}. ${esc(x.prompt)}</div>${x.status==="wrong"?`<div class="wrong">Your answer: ${esc(x.given)}</div>`:x.status==="correct"?`<div class="mute">Your answer: ${esc(x.given)}</div>`:""}
+  <div class="ans"><b>Correct answer:</b> ${esc(x.answer)}</div><div class="mute">From your notes: ${esc(x.source)}</div></div>`).join("");
+}
+
+/* ---------- checking & scheduling ---------- */
+const norm=s=>String(s).toLowerCase().replace(/^\s*(a|an|the)\s+/,"").replace(/[^\p{L}\p{M}\p{N}%.]+/gu," ").replace(/\.+(\s|$)/g,"$1").trim();
+function distance(a,b){
+  let p=[...Array(b.length+1).keys()];
+  for(let i=1;i<=a.length;i++){const c=[i];for(let j=1;j<=b.length;j++)c[j]=Math.min(p[j]+1,c[j-1]+1,p[j-1]+(a[i-1]!==b[j-1]));p=c}
+  return p[b.length];
+}
+function isRight(q,given){
+  if(q.type==="mcq")return given===q.answer;
+  const a=norm(q.answer), g=norm(given);
+  if(a===g||a===g+"s"||g===a+"s")return true;
+  return a.length>=7&&!/\d/.test(a)&&distance(a,g)===1;
+}
+function schedule(q,right){
+  const st=q.stat||{box:0,due:0,seen:0,right:0};
+  const early=q.stat&&st.due>Date.now();
+  st.seen++; if(right)st.right++;
+  if(!right){st.box=0;st.due=today()}
+  else if(!early){st.box=Math.min(st.box+1,5);st.due=addDays(GAPS[st.box])}
+  q.stat=st;
+}
+
+/* ---------- actions ---------- */
+function begin(qs,n){
+  if(!qs.length)return toast("No questions match this choice.");
+  const rank=q=>(isDue(q)?0:!q.stat?1:2);
+  const sorted=shuffle(qs).sort((a,b)=>rank(a)-rank(b));
+  // one question per notes line first, so one question does not reveal another
+  const seen=new Set(), first=[], rest=[];
+  sorted.forEach(q=>(seen.has(q.source)?rest:first).push(q) && seen.add(q.source));
+  const pick=shuffle(first.concat(rest).slice(0,n));
+  S.live={ids:pick.map(q=>q.id),ans:{},opts:Object.fromEntries(pick.filter(q=>q.type==="mcq").map(q=>[q.id,shuffle(q.options)])),at:0};
+  view="quiz";current=null;save();render();scrollTo(0,0);
+}
+function finish(){
+  const L=S.live, left=L.ids.filter(id=>!String(L.ans[id]??"").trim()).length;
+  if(left&&!confirm(left+" question(s) are unanswered. Submit anyway?"))return;
+  const items=L.ids.map(id=>{
+    const q=S.q[id], given=String(L.ans[id]??"").trim();
+    const status=!given?"unanswered":isRight(q,given)?"correct":"wrong";
+    schedule(q,status==="correct");
+    return {id,subject:q.subject,topic:q.topic,prompt:q.prompt,answer:q.answer,source:q.source,given,status};
+  });
+  const a={at:Date.now(),items};S.attempts.push(a);S.live=null;current=a;save();render();scrollTo(0,0);
+}
+function make(){
+  const text=$("#notes").value.trim(), name=$("#name").value.trim()||"My notes";
+  if(!text)return toast("Paste some notes first.");
+  const g=generate(text,name);
+  if(!g.questions.length)return toast("Could not make questions. Add full sentences such as “X is …” or “Term: meaning”.");
+  g.questions.forEach(q=>{if(!S.q[q.id])S.q[q.id]=q});
+  const id=hash(name+"|"+text), old=S.sets.find(s=>s.id===id);
+  if(old)old.archived=false;
+  else S.sets.push({id,name,text,created:Date.now(),ids:g.questions.map(q=>q.id),interview:g.interview,archived:false});
+  draft={name:"",text:""};save();openTopic=id+"|"+topicsOf(S.sets.find(s=>s.id===id))[0]?.name;go("study");
+  const topics=new Set(g.questions.map(q=>q.topic));
+  toast(old?"These notes are already saved.":`Created ${g.questions.length} questions in ${topics.size} topic(s).`);
+}
+const SAMPLE=`# Database basics
+A database is an organised collection of data stored electronically.
+SQL stands for Structured Query Language.
+A primary key is a column that uniquely identifies each row in a table.
+A foreign key is a column that links one table to the primary key of another table.
+
+# Normalization
+Normalization is the process of organising data to reduce redundancy.
+First normal form requires that every column holds a single value.
+The relational model was proposed by Edgar Codd in 1970.
+An index is a structure used to speed up data retrieval.`;
+
+document.addEventListener("click",e=>{
+  if(e.target.closest("#zoom")){$("#zoom").style.display="none";return}
+  if(e.target.matches("figure img")){$("#zoom img").src=e.target.src;$("#zoom").style.display="grid";return}
+  const b=e.target.closest("button"); if(!b)return;
+  if(b.dataset.go)return go(b.dataset.go);
+  const act=b.dataset.act, id=b.dataset.id, L=S.live;
+  if(act==="make")make();
+  else if(act==="topic"){openTopic=openTopic===id?null:id;render();[...document.querySelectorAll('[data-act="topic"]')].find(x=>x.dataset.id===id)?.focus()}
+  else if(act==="hidepic"){const [s,t]=openedSet();s.pics[t][+id].hidden=true;save();render()}
+  else if(act==="showpics"){const [s,t]=openedSet();s.pics[t].forEach(p=>p.hidden=false);save();render()}
+  else if(act==="quiztopic"){const [s,t]=openedSet();begin(activeQs().filter(q=>q.subject===s.name&&q.topic===t),10)}
+  else if(act==="sample"){draft={name:"DBMS",text:SAMPLE};render()}
+  else if(act==="view"){openSet=openSet===id?null:id;render()}
+  else if(act==="archive"){const s=S.sets.find(x=>x.id===id);s.archived=!s.archived;save();render()}
+  else if(act==="start"){
+    const t=$("#ft").value,y=$("#fy").value,p=$("#fp").value;
+    begin(activeQs().filter(q=>(!t||q.subject+" › "+q.topic===t)&&(!y||q.type===y)&&(!p||q.priority===p)),+$("#fn").value);
+  }
+  else if(act==="due")begin(activeQs().filter(isDue),9999);
+  else if(act==="pick"){const qid=L.ids[L.at];L.ans[qid]=L.opts[qid][+id];save();render()}
+  else if(act==="prev"){L.at--;save();render()}
+  else if(act==="next"){L.at++;save();render()}
+  else if(act==="jump"){L.at=+id;save();render()}
+  else if(act==="finish")finish();
+  else if(act==="open"){current=S.attempts[+id];render();scrollTo(0,0)}
+  else if(act==="done"){current=null;render()}
+  else if(act==="export"){
+    const u=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:"application/json"}));
+    const l=document.createElement("a");l.href=u;l.download="quiz-backup-"+new Date().toISOString().slice(0,10)+".json";l.click();setTimeout(()=>URL.revokeObjectURL(u),1000);
+  }
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="name")draft.name=e.target.value;
+  if(e.target.id==="notes")draft.text=e.target.value;
+  if(e.target.id==="fill"&&S.live){S.live.ans[S.live.ids[S.live.at]]=e.target.value;save()}
+});
+document.addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&e.target.id==="fill"&&S.live&&S.live.at<S.live.ids.length-1){S.live.at++;save();render();$("#fill")?.focus()}
+});
+document.addEventListener("change",async e=>{
+  if(e.target.id==="pic"){addPics([...e.target.files]);return}
+  if(e.target.id!=="imp"||!e.target.files[0])return;
+  try{
+    const d=JSON.parse(await e.target.files[0].text());
+    if(!Array.isArray(d.sets)||!Array.isArray(d.attempts)||typeof d.q!=="object")throw 0;
+    for(const [k,q] of Object.entries(d.q)){
+      if(!S.q[k]||(q.stat&&(!S.q[k].stat||q.stat.seen>S.q[k].stat.seen)))S.q[k]=q;
+    }
+    d.sets.forEach(s=>{
+      const old=S.sets.find(x=>x.id===s.id);if(!old){S.sets.push(s);return}
+      for(const [t,list] of Object.entries(s.pics||{})){const mine=((old.pics??={})[t]??=[]);list.forEach(p=>{if(!mine.some(m=>m.src===p.src))mine.push(p)})}
+    });
+    d.attempts.forEach(a=>{if(!S.attempts.some(x=>x.at===a.at))S.attempts.push(a)});
+    S.attempts.sort((a,b)=>a.at-b.at);save();render();toast("Backup restored.");
+  }catch(err){toast("That file is not a quiz backup.")}
+});
+render();
+</script>
+</body>
+</html>
